@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>초등학교 학생회 보물찾기 대축제 추첨기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+            display: ['Jua', 'sans-serif'],
+          },
+          animation: {
+            'float': 'float 3s ease-in-out infinite',
+            'shake-hard': 'shakeHard 0.65s cubic-bezier(.36,.07,.19,.97) both',
+            'pop-in': 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+            'number-bump': 'numberBump 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+            'twinkle': 'twinkle 2s ease-in-out infinite',
+          },
+          keyframes: {
+            float: { '0%, 100%': { transform: 'translateY(0px)' }, '50%': { transform: 'translateY(-10px)' } },
+            shakeHard: {
+              '10%, 90%': { transform: 'translate3d(-4px, 0, 0) rotate(-3deg)' },
+              '20%, 80%': { transform: 'translate3d(6px, 0, 0) rotate(4deg)' },
+              '30%, 50%, 70%': { transform: 'translate3d(-8px, -4px, 0) rotate(-5deg)' },
+              '40%, 60%': { transform: 'translate3d(8px, -2px, 0) rotate(5deg)' },
+            },
+            popIn: { '0%': { opacity: '0', transform: 'scale(0.6) translateY(20px)' }, '100%': { opacity: '1', transform: 'scale(1) translateY(0)' } },
+            numberBump: {
