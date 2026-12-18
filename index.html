@@ -35,4 +35,690 @@
               '40%, 60%': { transform: 'translate3d(8px, -2px, 0) rotate(5deg)' },
             },
             popIn: { '0%': { opacity: '0', transform: 'scale(0.6) translateY(20px)' }, '100%': { opacity: '1', transform: 'scale(1) translateY(0)' } },
-            numberBump: {
+            numberBump: { '0%': { transform: 'scale(1)' }, '40%': { transform: 'scale(1.22)', color: '#EA580C' }, '100%': { transform: 'scale(1)' } },
+            twinkle: { '0%, 100%': { opacity: '0.3', transform: 'scale(0.8)' }, '50%': { opacity: '1', transform: 'scale(1.2)' } }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: radial-gradient(circle at top, #FFFBEB 0%, #FEF3C7 45%, #FDE68A 100%); min-height: 100vh; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    .btn-3d-amber { background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%); box-shadow: 0 8px 0 #B45309, 0 14px 24px rgba(180, 83, 9, 0.35); transition: all 0.12s ease; }
+    .btn-3d-amber:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 #B45309; }
+    .btn-3d-amber:disabled { background: linear-gradient(180deg, #D1D5DB 0%, #9CA3AF 100%); box-shadow: 0 6px 0 #6B7280; cursor: not-allowed; }
+    .btn-3d-emerald { background: linear-gradient(180deg, #34D399 0%, #10B981 100%); box-shadow: 0 7px 0 #047857; transition: all 0.12s ease; }
+    .btn-3d-emerald:active { transform: translateY(5px); box-shadow: 0 2px 0 #047857; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .sunburst { background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.45) 0deg 15deg, rgba(255, 255, 255, 0) 15deg 30deg); animation: spinSlow 24s linear infinite; }
+    body.fullscreen-display header#main-navbar { display: none; }
+  </style>
+</head>
+<body class="text-slate-800 select-none flex flex-col">
+  <header id="main-navbar" class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-amber-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-md">🎁</div>
+        <div>
+          <h1 class="font-display text-lg sm:text-xl text-amber-900 leading-tight">학생회 보물찾기</h1>
+          <div id="connection-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>로컬 동기화 모드</span>
+          </div>
+        </div>
+      </div>
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1">
+        <button onclick="switchTab('draw')" id="tab-btn-draw" class="nav-tab px-3.5 py-2.5 rounded-2xl font-bold text-sm sm:text-base">🎁 추첨 페이지</button>
+        <button onclick="switchTab('display')" id="tab-btn-display" class="nav-tab px-3.5 py-2.5 rounded-2xl font-bold text-sm sm:text-base">📺 디스플레이 현황판</button>
+        <button onclick="switchTab('admin')" id="tab-btn-admin" class="nav-tab px-3.5 py-2.5 rounded-2xl font-bold text-sm sm:text-base">🛠️ 관리자</button>
+        <button onclick="switchTab('settings')" id="tab-btn-settings" class="nav-tab px-3.5 py-2.5 rounded-2xl font-bold text-sm sm:text-base">⚙️ 설정 및 DB 가이드</button>
+        <button onclick="toggleSound()" id="sound-toggle-btn" class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200"><span id="sound-icon">🔊</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="relative z-10 flex-1 flex flex-col">
+    <section id="view-draw" class="view-section flex-1 flex flex-col justify-between max-w-4xl w-full mx-auto px-4 py-4 sm:py-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/85 p-3 sm:p-4 rounded-3xl border-2 border-amber-200 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-amber-900">현재 기기:</span>
+          <div class="inline-flex rounded-2xl bg-amber-100 p-1">
+            <button onclick="setStationName('추첨대 1')" id="station-btn-1" class="station-btn px-3.5 py-1.5 rounded-xl text-sm font-extrabold">📱 추첨대 1</button>
+            <button onclick="setStationName('추첨대 2')" id="station-btn-2" class="station-btn px-3.5 py-1.5 rounded-xl text-sm font-extrabold">📱 추첨대 2</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2 rounded-2xl shadow-sm">
+          <span class="text-sm font-semibold">남은 보물</span>
+          <span id="draw-remaining-count" class="font-display text-2xl sm:text-3xl leading-none">0</span>
+          <span class="text-sm font-semibold">/ <span id="draw-total-count">0</span>개</span>
+        </div>
+      </div>
+
+      <div id="draw-stage-active" class="flex-1 flex flex-col items-center justify-center my-4 sm:my-6 relative">
+        <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full sunburst absolute pointer-events-none opacity-80"></div>
+        <h2 class="font-display text-3xl sm:text-5xl text-amber-950 mb-4 relative z-10">두근두근 보물상자 열기</h2>
+        <div id="treasure-chest-wrapper" class="relative z-10 w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center animate-float cursor-pointer" onclick="triggerDraw()">
+          <svg id="chest-closed-svg" class="w-full h-full drop-shadow-2xl" viewBox="0 0 240 220" fill="none">
+            <ellipse cx="120" cy="198" rx="88" ry="14" fill="#92400E" fill-opacity="0.25"/>
+            <rect x="34" y="102" width="172" height="90" rx="14" fill="#92400E" stroke="#451A03" stroke-width="6"/>
+            <path d="M30 104C30 62 62 42 120 42C178 42 210 62 210 104H30Z" fill="#B45309" stroke="#451A03" stroke-width="6"/>
+            <rect x="52" y="45" width="18" height="147" rx="4" fill="#FBBF24" stroke="#451A03" stroke-width="4"/>
+            <rect x="170" y="45" width="18" height="147" rx="4" fill="#FBBF24" stroke="#451A03" stroke-width="4"/>
+            <rect x="28" y="96" width="184" height="16" rx="6" fill="#F59E0B" stroke="#451A03" stroke-width="5"/>
+            <rect x="98" y="84" width="44" height="52" rx="10" fill="#FDE047" stroke="#451A03" stroke-width="5"/>
+          </svg>
+          <svg id="chest-open-svg" class="w-full h-full drop-shadow-2xl hidden" viewBox="0 0 240 220" fill="none">
+            <ellipse cx="120" cy="202" rx="92" ry="14" fill="#92400E" fill-opacity="0.25"/>
+            <path d="M36 86C36 44 68 24 120 24C172 24 204 44 204 86H36Z" fill="#78350F" stroke="#451A03" stroke-width="6"/>
+            <ellipse cx="120" cy="105" rx="76" ry="26" fill="#FEF08A"/>
+            <rect x="34" y="106" width="172" height="90" rx="14" fill="#92400E" stroke="#451A03" stroke-width="6"/>
+            <rect x="28" y="102" width="184" height="14" rx="6" fill="#F59E0B" stroke="#451A03" stroke-width="5"/>
+          </svg>
+        </div>
+        <div class="w-full max-w-md mt-6 relative z-10">
+          <button id="draw-action-btn" onclick="triggerDraw()" class="btn-3d-amber w-full py-5 px-8 rounded-3xl text-amber-950 font-display text-3xl">✨ 보물 뽑기! ✨</button>
+        </div>
+      </div>
+
+      <div id="draw-stage-empty" class="hidden flex-1 flex flex-col items-center justify-center text-center my-6 bg-white/90 rounded-3xl p-8 border-4 border-amber-300 shadow-xl">
+        <div class="text-6xl mb-4">🎉</div>
+        <h2 class="font-display text-3xl text-amber-900 mb-3">모든 보물이 소진되었습니다!</h2>
+        <p class="text-base font-bold text-orange-600">새 상품을 추가하거나 초기화하려면 [관리자] 메뉴를 이용해 주세요.</p>
+      </div>
+    </section>
+
+    <section id="view-display" class="view-section hidden flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-4 py-4 sm:py-8">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="font-display text-2xl sm:text-4xl text-amber-950">🏴‍☠️ 보물찾기 실시간 현황판</h2>
+        <button onclick="toggleFullscreen()" id="fullscreen-btn" class="px-4 py-3 rounded-2xl bg-amber-900 text-white font-bold text-sm">⛶ <span id="fullscreen-btn-text">전체 화면 모드</span></button>
+      </div>
+      <div class="my-4 flex-1 flex flex-col items-center justify-center bg-white/95 rounded-[2.5rem] border-4 border-amber-400 shadow-2xl p-6 text-center">
+        <span class="bg-amber-100 text-amber-900 font-extrabold text-lg px-6 py-2 rounded-full border-2 border-amber-300">💎 현재 남은 보물 개수</span>
+        <div class="flex items-baseline justify-center gap-3 my-4">
+          <span id="display-remaining-big" class="font-display text-[7rem] sm:text-[12rem] leading-none text-orange-600">0</span>
+          <span class="font-display text-4xl text-amber-900">개</span>
+        </div>
+        <div class="bg-amber-50 border-2 border-amber-300 px-6 py-3 rounded-2xl max-w-2xl w-full">
+          <span class="text-sm sm:text-lg font-bold text-amber-900" id="display-latest-text">✨ 보물찾기 추첨이 진행 중입니다!</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-white/90 rounded-3xl p-5 border-2 border-amber-200 flex items-center justify-between">
+          <span class="font-bold text-slate-500">전체 준비된 보물</span>
+          <span class="font-display text-4xl text-slate-800"><span id="display-total-count">0</span>개</span>
+        </div>
+        <div class="bg-white/90 rounded-3xl p-5 border-2 border-emerald-200 flex items-center justify-between">
+          <span class="font-bold text-emerald-700">찾아간 보물</span>
+          <span class="font-display text-4xl text-emerald-600"><span id="display-drawn-count">0</span>개</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view-section hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+      <div id="admin-auth-gate" class="max-w-md mx-auto my-10 bg-white rounded-3xl p-8 border-2 border-amber-200 shadow-xl text-center">
+        <div class="text-4xl mb-3">🔒</div>
+        <h2 class="font-display text-2xl text-amber-950 mb-2">학생회 관리자 인증</h2>
+        <p class="text-xs text-amber-800 mb-4">초기 기본 비밀번호: <code id="hint-admin-pw">1234</code></p>
+        <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+          <input type="password" id="admin-password-input" placeholder="비밀번호 입력" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-center text-lg font-bold" required />
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-amber-500 text-white font-extrabold">관리자 페이지 입장</button>
+        </form>
+      </div>
+
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-5 rounded-3xl border-2 border-amber-200">
+          <h2 class="font-display text-2xl text-amber-950">보물 상품 및 추첨 관리</h2>
+          <div class="flex gap-2">
+            <button onclick="openResetConfirmModal()" class="px-4 py-2.5 rounded-2xl bg-rose-100 text-rose-700 font-bold text-sm">🔄 전체 추첨 초기화</button>
+            <button onclick="logoutAdmin()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">잠금</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4 text-center">
+          <div class="bg-white p-4 rounded-3xl border-2 border-slate-200"><p class="text-xs font-bold text-slate-500">전체</p><p class="font-display text-3xl"><span id="admin-total-count">0</span>개</p></div>
+          <div class="bg-white p-4 rounded-3xl border-2 border-amber-300"><p class="text-xs font-bold text-amber-700">남음</p><p class="font-display text-3xl text-orange-600"><span id="admin-remaining-count">0</span>개</p></div>
+          <div class="bg-white p-4 rounded-3xl border-2 border-emerald-200"><p class="text-xs font-bold text-emerald-700">당첨</p><p class="font-display text-3xl text-emerald-600"><span id="admin-drawn-count">0</span>개</p></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <form onsubmit="handleAddPrize(event)" class="bg-white p-6 rounded-3xl border-2 border-amber-200 space-y-3">
+            <h3 class="font-display text-xl text-amber-950">➕ 상품 직접 등록</h3>
+            <input type="text" id="new-prize-name" placeholder="상품명" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-semibold" required />
+            <div class="flex gap-3">
+              <input type="number" id="new-prize-qty" min="1" max="500" value="1" class="w-28 px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-bold text-center" required />
+              <button type="submit" class="flex-1 py-3 rounded-2xl bg-amber-500 text-white font-extrabold">상품 추가하기</button>
+            </div>
+          </form>
+          <div class="bg-white p-6 rounded-3xl border-2 border-amber-200 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-xl text-amber-950">📄 CSV 일괄 등록</h3>
+              <button type="button" onclick="downloadSampleCSV()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900">📥 샘플 CSV 받기</button>
+            </div>
+            <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-amber-400 rounded-2xl bg-amber-50/50 cursor-pointer">
+              <span class="text-sm font-bold text-amber-900">CSV 파일 선택 (상품명,수량)</span>
+              <input type="file" id="csv-file-input" accept=".csv,text/csv" onchange="handleCSVUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-6 rounded-3xl border-2 border-slate-200 max-h-[480px] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3"><h3 class="font-display text-xl">📦 등록된 보물 목록</h3><span id="admin-prize-types-count" class="text-xs font-bold bg-slate-100 px-2.5 py-1 rounded-full">총 0종</span></div>
+            <table class="w-full text-left"><tbody id="admin-prizes-tbody" class="divide-y divide-slate-100 text-sm"></tbody></table>
+          </div>
+          <div class="bg-white p-6 rounded-3xl border-2 border-slate-200 max-h-[480px] overflow-y-auto">
+            <h3 class="font-display text-xl mb-3">📜 실시간 추첨 기록</h3>
+            <table class="w-full text-left"><tbody id="admin-logs-tbody" class="divide-y divide-slate-100 text-sm"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view-section hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border-2 border-amber-200 shadow-sm">
+        <h2 class="font-display text-2xl text-amber-950 mb-4">⚙️ Supabase 실시간 클라우드 연동 설정</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+          <input type="url" id="sb-url-input" placeholder="https://your-project-id.supabase.co" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-mono" />
+          <input type="password" id="sb-key-input" placeholder="Supabase Publishable / Anon Key" class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-mono" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <span id="settings-conn-detail" class="text-sm font-bold text-amber-700">로컬 데모 모드</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="disconnectSupabase()" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">로컬 모드로 전환</button>
+            <button type="button" onclick="saveAndConnectSupabase()" class="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">연동 저장 및 테스트</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl border-2 border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <h3 class="font-display text-xl text-slate-800">🔐 관리자 비밀번호 변경</h3>
+        <div class="flex gap-2">
+          <input type="text" id="change-admin-pw-input" placeholder="새 비밀번호" class="px-4 py-2.5 rounded-2xl border-2 border-slate-200 text-sm font-bold w-40" />
+          <button onclick="updateAdminPassword()" class="px-4 py-2.5 rounded-2xl bg-amber-500 text-white font-bold text-sm">변경</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-slate-100 p-6 sm:p-8 rounded-3xl shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-xl text-white">Supabase SQL Editor 구축 코드</h3>
+          <button onclick="copySQLScript()" class="px-4 py-2 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-sm">📋 SQL 복사</button>
+        </div>
+        <pre id="supabase-sql-code" class="bg-slate-950 p-4 rounded-2xl text-xs font-mono text-emerald-300 overflow-x-auto max-h-72 select-all">CREATE TABLE IF NOT EXISTS public.prizes (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  total_quantity INTEGER NOT NULL CHECK (total_quantity >= 0),
+  remaining_quantity INTEGER NOT NULL CHECK (remaining_quantity >= 0),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.draw_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  prize_id UUID REFERENCES public.prizes(id) ON DELETE SET NULL,
+  prize_name TEXT NOT NULL,
+  station_name TEXT NOT NULL DEFAULT '추첨대 1',
+  drawn_at TIMESTAMPTZ DEFAULT now()
+);
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.prizes, public.draw_logs TO anon, authenticated;
+ALTER TABLE public.prizes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.draw_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all on prizes" ON public.prizes;
+CREATE POLICY "Allow all on prizes" ON public.prizes FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Allow all on draw_logs" ON public.draw_logs;
+CREATE POLICY "Allow all on draw_logs" ON public.draw_logs FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.prizes;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.draw_logs;
+CREATE OR REPLACE FUNCTION public.draw_treasure(p_station_name TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE v_prize RECORD; v_log_id UUID;
+BEGIN
+  SELECT id, name, remaining_quantity INTO v_prize FROM public.prizes WHERE remaining_quantity > 0 ORDER BY random() LIMIT 1 FOR UPDATE SKIP LOCKED;
+  IF NOT FOUND THEN RETURN jsonb_build_object('success', false, 'message', '모든 보물이 소진되었습니다.'); END IF;
+  UPDATE public.prizes SET remaining_quantity = remaining_quantity - 1 WHERE id = v_prize.id;
+  INSERT INTO public.draw_logs (prize_id, prize_name, station_name) VALUES (v_prize.id, v_prize.name, p_station_name) RETURNING id INTO v_log_id;
+  RETURN jsonb_build_object('success', true, 'log_id', v_log_id, 'prize_id', v_prize.id, 'prize_name', v_prize.name);
+END; $$;
+CREATE OR REPLACE FUNCTION public.cancel_draw(p_log_id UUID)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE v_log RECORD;
+BEGIN
+  SELECT * INTO v_log FROM public.draw_logs WHERE id = p_log_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('success', false, 'message', '기록이 없습니다.'); END IF;
+  IF v_log.prize_id IS NOT NULL THEN UPDATE public.prizes SET remaining_quantity = LEAST(total_quantity, remaining_quantity + 1) WHERE id = v_log.prize_id; END IF;
+  DELETE FROM public.draw_logs WHERE id = p_log_id;
+  RETURN jsonb_build_object('success', true);
+END; $$;
+CREATE OR REPLACE FUNCTION public.reset_all_draws()
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  DELETE FROM public.draw_logs;
+  UPDATE public.prizes SET remaining_quantity = total_quantity;
+  RETURN jsonb_build_object('success', true);
+END; $$;</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="winner-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white rounded-[2.5rem] max-w-xl w-full p-8 text-center border-8 border-amber-400 shadow-2xl animate-pop-in">
+      <div class="inline-block bg-amber-500 text-white font-display text-2xl px-6 py-2 rounded-full mb-4">🎉 축하합니다! 보물 당첨! 🎉</div>
+      <div class="my-5 py-8 px-4 rounded-3xl bg-amber-50 border-4 border-amber-300">
+        <p class="text-sm font-bold text-amber-800 mb-2" id="winner-station-label">추첨대 1 당첨 보물</p>
+        <h3 id="winner-prize-name" class="font-display text-4xl sm:text-6xl text-amber-950 break-keep">보물 상품명</h3>
+      </div>
+      <button onclick="closeWinnerModal()" class="btn-3d-emerald w-full py-4 rounded-3xl text-white font-display text-2xl">다음 추첨 준비 ➡️</button>
+    </div>
+  </div>
+
+  <div id="reset-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl max-w-md w-full p-7 text-center border-2 border-rose-200 shadow-2xl">
+      <h3 class="font-display text-2xl text-slate-900 mb-2">전체 추첨을 초기화할까요?</h3>
+      <p class="text-sm text-slate-600 mb-6">모든 당첨 기록이 삭제되고 남은 수량이 전체 수량으로 복구됩니다.</p>
+      <div class="flex gap-3">
+        <button onclick="closeResetConfirmModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 font-bold text-sm">취소</button>
+        <button onclick="executeResetAllDraws()" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-sm">네, 초기화합니다</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <script>
+    const DEFAULT_SB_URL = 'https://kbmmftppbuisntckofvz.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_dPZntGrLoLzofBuH49nylA_TtQH9nwB';
+
+    const STORAGE_KEYS = {
+      PRIZES: 'treasure_hunt_prizes_v1',
+      LOGS: 'treasure_hunt_logs_v1',
+      STATION: 'treasure_hunt_station_v1',
+      ADMIN_PW: 'treasure_hunt_admin_pw_v1',
+      SB_URL: 'treasure_hunt_sb_url_v1',
+      SB_KEY: 'treasure_hunt_sb_key_v1',
+      SOUND: 'treasure_hunt_sound_v1',
+      LOCK: 'treasure_hunt_atomic_lock_v1'
+    };
+
+    const appState = {
+      currentTab: 'draw',
+      stationName: localStorage.getItem(STORAGE_KEYS.STATION) || '추첨대 1',
+      isAdminAuthenticated: false,
+      adminPassword: localStorage.getItem(STORAGE_KEYS.ADMIN_PW) || '1234',
+      soundEnabled: localStorage.getItem(STORAGE_KEYS.SOUND) !== 'false',
+      isDrawing: false,
+      mode: 'local',
+      supabaseClient: null,
+      realtimeChannel: null,
+      prizes: [],
+      logs: []
+    };
+
+    const localSyncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('elementary_treasure_hunt_sync') : null;
+    if (localSyncChannel) {
+      localSyncChannel.onmessage = (e) => {
+        if (appState.mode === 'local' && e.data?.type === 'STATE_UPDATED') {
+          loadLocalDataFromStorage();
+          renderAllUI(e.data.animateBump || false);
+        }
+      };
+    }
+
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playDrumrollSound() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext(); if (!ctx) return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < 8; i++) {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(160 + i * 25, now + i * 0.07);
+          gain.gain.setValueAtTime(0.15, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.06);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.065);
+        }
+      } catch (_) {}
+    }
+    function playFanfareSound() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext(); if (!ctx) return;
+        const now = ctx.currentTime;
+        [{ f: 523.25, t: 0, d: 0.14 }, { f: 659.25, t: 0.13, d: 0.14 }, { f: 783.99, t: 0.26, d: 0.14 }, { f: 1046.5, t: 0.4, d: 0.55 }].forEach(n => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.25, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.02);
+        });
+      } catch (_) {}
+    }
+    function toggleSound() {
+      appState.soundEnabled = !appState.soundEnabled;
+      localStorage.setItem(STORAGE_KEYS.SOUND, String(appState.soundEnabled));
+      document.getElementById('sound-icon').textContent = appState.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function initDefaultSampleData() {
+      if (!localStorage.getItem(STORAGE_KEYS.PRIZES)) {
+        const defaultPrizes = [
+          { id: crypto.randomUUID(), name: '🥇 황금 보물상자 (문화상품권 1만원)', total_quantity: 5, remaining_quantity: 5, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), name: '🥈 은빛 보물상자 (고급 캐릭터 필통 세트)', total_quantity: 15, remaining_quantity: 15, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), name: '🎨 무지개 색연필 & 스케치북 세트', total_quantity: 20, remaining_quantity: 20, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), name: '🧸 귀여운 동물 키링 인형', total_quantity: 30, remaining_quantity: 30, created_at: new Date().toISOString() },
+          { id: crypto.randomUUID(), name: '🍬 달콤한 종합 간식 꾸러미', total_quantity: 50, remaining_quantity: 50, created_at: new Date().toISOString() }
+        ];
+        localStorage.setItem(STORAGE_KEYS.PRIZES, JSON.stringify(defaultPrizes));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
+      }
+    }
+    function loadLocalDataFromStorage() {
+      try {
+        appState.prizes = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRIZES) || '[]');
+        appState.logs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]');
+      } catch (_) { appState.prizes = []; appState.logs = []; }
+    }
+    function saveLocalDataAndBroadcast(animateBump = false) {
+      localStorage.setItem(STORAGE_KEYS.PRIZES, JSON.stringify(appState.prizes));
+      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(appState.logs));
+      if (localSyncChannel) localSyncChannel.postMessage({ type: 'STATE_UPDATED', animateBump });
+    }
+    async function executeLocalAtomicDraw(stationName) {
+      const lockId = crypto.randomUUID();
+      let acquired = false;
+      for (let i = 0; i < 30; i++) {
+        if (!localStorage.getItem(STORAGE_KEYS.LOCK)) {
+          localStorage.setItem(STORAGE_KEYS.LOCK, lockId);
+          await new Promise(r => setTimeout(r, 15));
+          if (localStorage.getItem(STORAGE_KEYS.LOCK) === lockId) { acquired = true; break; }
+        }
+        await new Promise(r => setTimeout(r, 40));
+      }
+      if (!acquired) throw new Error('다른 기기에서 추첨 처리 중입니다.');
+      try {
+        loadLocalDataFromStorage();
+        const available = appState.prizes.filter(p => p.remaining_quantity > 0);
+        if (!available.length) return { success: false, message: '모든 보물이 소진되었습니다.' };
+        const totalRem = available.reduce((s, p) => s + p.remaining_quantity, 0);
+        let ticket = Math.floor(Math.random() * totalRem), picked = available[0];
+        for (const p of available) { if (ticket < p.remaining_quantity) { picked = p; break; } ticket -= p.remaining_quantity; }
+        picked.remaining_quantity -= 1;
+        const log = { id: crypto.randomUUID(), prize_id: picked.id, prize_name: picked.name, station_name: stationName, drawn_at: new Date().toISOString() };
+        appState.logs.unshift(log);
+        saveLocalDataAndBroadcast(true);
+        return { success: true, log_id: log.id, prize_id: picked.id, prize_name: picked.name };
+      } finally {
+        if (localStorage.getItem(STORAGE_KEYS.LOCK) === lockId) localStorage.removeItem(STORAGE_KEYS.LOCK);
+      }
+    }
+
+    function resolveSupabaseConfig() {
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = params.get('sbUrl'), qKey = params.get('sbKey');
+      if (qUrl && qKey) {
+        localStorage.setItem(STORAGE_KEYS.SB_URL, qUrl.trim());
+        localStorage.setItem(STORAGE_KEYS.SB_KEY, qKey.trim());
+      }
+      return {
+        url: (localStorage.getItem(STORAGE_KEYS.SB_URL) || DEFAULT_SB_URL).trim(),
+        key: (localStorage.getItem(STORAGE_KEYS.SB_KEY) || DEFAULT_SB_KEY).trim()
+      };
+    }
+
+    async function initSupabaseConnection(url, key, isManualTest = false) {
+      try {
+        if (!url || !key) throw new Error('Supabase URL과 Key를 입력해 주세요.');
+        const client = window.supabase.createClient(url.trim(), key.trim());
+        const [pRes, lRes] = await Promise.all([
+          client.from('prizes').select('*').order('created_at', { ascending: true }),
+          client.from('draw_logs').select('*').order('drawn_at', { ascending: false }).limit(200)
+        ]);
+        if (pRes.error) throw new Error(pRes.error.message);
+        if (lRes.error) throw new Error(lRes.error.message);
+        if (appState.realtimeChannel && appState.supabaseClient) await appState.supabaseClient.removeChannel(appState.realtimeChannel);
+        appState.supabaseClient = client;
+        appState.mode = 'supabase';
+        appState.prizes = pRes.data || [];
+        appState.logs = lRes.data || [];
+        localStorage.setItem(STORAGE_KEYS.SB_URL, url.trim());
+        localStorage.setItem(STORAGE_KEYS.SB_KEY, key.trim());
+        appState.realtimeChannel = client.channel('treasure-hunt-realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'prizes' }, () => fetchSupabaseData(true))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'draw_logs' }, () => fetchSupabaseData(true))
+          .subscribe((status) => updateConnectionBadge(status === 'SUBSCRIBED' ? 'Supabase 실시간 연결됨' : `Supabase (${status})`, true));
+        updateConnectionBadge('Supabase 실시간 연결됨', true);
+        renderAllUI(false);
+        if (isManualTest) showToast('✅ Supabase 실시간 연결 성공!', 'success');
+      } catch (err) {
+        appState.mode = 'local'; appState.supabaseClient = null;
+        loadLocalDataFromStorage();
+        updateConnectionBadge('로컬 동기화 모드', false);
+        renderAllUI(false);
+        if (isManualTest) showToast(`❌ 연결 실패: ${err.message}`, 'error');
+      }
+    }
+
+    async function fetchSupabaseData(animateBump = false) {
+      if (appState.mode !== 'supabase' || !appState.supabaseClient) return;
+      const [pRes, lRes] = await Promise.all([
+        appState.supabaseClient.from('prizes').select('*').order('created_at', { ascending: true }),
+        appState.supabaseClient.from('draw_logs').select('*').order('drawn_at', { ascending: false }).limit(200)
+      ]);
+      if (!pRes.error && pRes.data) appState.prizes = pRes.data;
+      if (!lRes.error && lRes.data) appState.logs = lRes.data;
+      renderAllUI(animateBump);
+    }
+
+    function saveAndConnectSupabase() {
+      initSupabaseConnection(document.getElementById('sb-url-input').value, document.getElementById('sb-key-input').value, true);
+    }
+    async function disconnectSupabase() {
+      if (appState.realtimeChannel && appState.supabaseClient) await appState.supabaseClient.removeChannel(appState.realtimeChannel);
+      localStorage.removeItem(STORAGE_KEYS.SB_URL); localStorage.removeItem(STORAGE_KEYS.SB_KEY);
+      appState.mode = 'local'; appState.supabaseClient = null;
+      loadLocalDataFromStorage(); updateConnectionBadge('로컬 동기화 모드', false); renderAllUI(false);
+    }
+    function updateConnectionBadge(label, isCloud) {
+      const badge = document.getElementById('connection-status-badge'), detail = document.getElementById('settings-conn-detail');
+      if (isCloud) {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span><span>${label}</span>`;
+        if (detail) { detail.className = 'text-sm font-bold text-emerald-600'; detail.textContent = `${label} (자동 연결됨)`; }
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>${label}</span>`;
+        if (detail) { detail.className = 'text-sm font-bold text-amber-700'; detail.textContent = '로컬 데모 모드'; }
+      }
+    }
+
+    async function triggerDraw() {
+      if (appState.isDrawing || getTotalRemaining() <= 0) return;
+      appState.isDrawing = true;
+      const drawBtn = document.getElementById('draw-action-btn'), wrapper = document.getElementById('treasure-chest-wrapper');
+      drawBtn.disabled = true; drawBtn.textContent = '🥁 보물상자 여는 중...';
+      wrapper.classList.remove('animate-float'); wrapper.classList.add('animate-shake-hard');
+      playDrumrollSound();
+      await new Promise(r => setTimeout(r, 700));
+      try {
+        let result;
+        if (appState.mode === 'supabase' && appState.supabaseClient) {
+          const { data, error } = await appState.supabaseClient.rpc('draw_treasure', { p_station_name: appState.stationName });
+          if (error) throw new Error(error.message);
+          result = data; await fetchSupabaseData(true);
+        } else {
+          result = await executeLocalAtomicDraw(appState.stationName);
+          renderAllUI(true);
+        }
+        wrapper.classList.remove('animate-shake-hard');
+        if (!result?.success) { showToast(result?.message || '추첨 실패', 'error'); resetChestVisual(); return; }
+        document.getElementById('chest-closed-svg').classList.add('hidden');
+        document.getElementById('chest-open-svg').classList.remove('hidden');
+        playFanfareSound();
+        if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+        document.getElementById('winner-station-label').textContent = `📍 ${appState.stationName} 당첨 보물`;
+        document.getElementById('winner-prize-name').textContent = result.prize_name;
+        const modal = document.getElementById('winner-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+      } catch (err) { showToast(`오류: ${err.message}`, 'error'); resetChestVisual(); }
+      finally { appState.isDrawing = false; drawBtn.disabled = false; drawBtn.textContent = '✨ 보물 뽑기! ✨'; }
+    }
+    function closeWinnerModal() { const m = document.getElementById('winner-modal'); m.classList.add('hidden'); m.classList.remove('flex'); resetChestVisual(); renderAllUI(false); }
+    function resetChestVisual() {
+      document.getElementById('chest-closed-svg').classList.remove('hidden');
+      document.getElementById('chest-open-svg').classList.add('hidden');
+      const w = document.getElementById('treasure-chest-wrapper'); w.classList.remove('animate-shake-hard'); w.classList.add('animate-float');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      if (document.getElementById('admin-password-input').value === appState.adminPassword) {
+        appState.isAdminAuthenticated = true;
+        document.getElementById('admin-auth-gate').classList.add('hidden');
+        document.getElementById('admin-dashboard').classList.remove('hidden');
+        renderAdminLists();
+      } else showToast('비밀번호가 일치하지 않습니다.', 'error');
+    }
+    function logoutAdmin() { appState.isAdminAuthenticated = false; document.getElementById('admin-auth-gate').classList.remove('hidden'); document.getElementById('admin-dashboard').classList.add('hidden'); }
+    function updateAdminPassword() {
+      const pw = document.getElementById('change-admin-pw-input').value.trim();
+      if (pw.length < 4) return showToast('4자리 이상 입력해 주세요.', 'error');
+      appState.adminPassword = pw; localStorage.setItem(STORAGE_KEYS.ADMIN_PW, pw);
+      document.getElementById('hint-admin-pw').textContent = pw; document.getElementById('change-admin-pw-input').value = '';
+      showToast('비밀번호가 변경되었습니다.', 'success');
+    }
+    async function handleAddPrize(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-prize-name').value.trim(), qty = parseInt(document.getElementById('new-prize-qty').value, 10);
+      if (!name || qty < 1) return;
+      if (appState.mode === 'supabase' && appState.supabaseClient) {
+        const { error } = await appState.supabaseClient.from('prizes').insert({ name, total_quantity: qty, remaining_quantity: qty });
+        if (error) return showToast(error.message, 'error');
+        await fetchSupabaseData(false);
+      } else {
+        appState.prizes.push({ id: crypto.randomUUID(), name, total_quantity: qty, remaining_quantity: qty, created_at: new Date().toISOString() });
+        saveLocalDataAndBroadcast(false); renderAllUI(false);
+      }
+      document.getElementById('new-prize-name').value = ''; document.getElementById('new-prize-qty').value = '1';
+      showToast(`'${name}' ${qty}개 등록됨`, 'success');
+    }
+    async function handleDeletePrize(id, name) {
+      if (appState.mode === 'supabase' && appState.supabaseClient) {
+        await appState.supabaseClient.from('prizes').delete().eq('id', id); await fetchSupabaseData(false);
+      } else { appState.prizes = appState.prizes.filter(p => p.id !== id); saveLocalDataAndBroadcast(false); renderAllUI(false); }
+      showToast(`'${name}' 삭제됨`);
+    }
+    async function handleCancelDraw(id, name) {
+      if (appState.mode === 'supabase' && appState.supabaseClient) {
+        await appState.supabaseClient.rpc('cancel_draw', { p_log_id: id }); await fetchSupabaseData(true);
+      } else {
+        const idx = appState.logs.findIndex(l => l.id === id);
+        if (idx > -1) {
+          const log = appState.logs[idx], prize = appState.prizes.find(p => p.id === log.prize_id);
+          if (prize) prize.remaining_quantity = Math.min(prize.total_quantity, prize.remaining_quantity + 1);
+          appState.logs.splice(idx, 1); saveLocalDataAndBroadcast(true); renderAllUI(true);
+        }
+      }
+      showToast(`'${name}' 당첨 취소됨`, 'success');
+    }
+    function openResetConfirmModal() { const m = document.getElementById('reset-confirm-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeResetConfirmModal() { const m = document.getElementById('reset-confirm-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    async function executeResetAllDraws() {
+      closeResetConfirmModal();
+      if (appState.mode === 'supabase' && appState.supabaseClient) {
+        await appState.supabaseClient.rpc('reset_all_draws'); await fetchSupabaseData(true);
+      } else { appState.logs = []; appState.prizes.forEach(p => p.remaining_quantity = p.total_quantity); saveLocalDataAndBroadcast(true); renderAllUI(true); }
+      resetChestVisual(); showToast('초기화 완료', 'success');
+    }
+    function downloadSampleCSV() {
+      const blob = new Blob(['\uFEFF상품명,수량\n문화상품권 5천원권,10\n캐릭터 학용품 세트,25\n'], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '보물찾기_상품등록_샘플.csv'; a.click();
+    }
+    function handleCSVUpload(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const items = ev.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean).flatMap((l, i) => {
+          if (i === 0 && (l.includes('상품명') || l.toLowerCase().includes('name'))) return [];
+          const [name, qtyStr] = l.split(','), qty = parseInt((qtyStr || '').trim(), 10);
+          return name && qty > 0 ? [{ name: name.trim().replace(/^["']|["']$/g, ''), total_quantity: qty, remaining_quantity: qty }] : [];
+        });
+        if (!items.length) return showToast('유효한 CSV 항목이 없습니다.', 'error');
+        if (appState.mode === 'supabase' && appState.supabaseClient) {
+          await appState.supabaseClient.from('prizes').insert(items); await fetchSupabaseData(false);
+        } else {
+          items.forEach(it => appState.prizes.push({ id: crypto.randomUUID(), ...it, created_at: new Date().toISOString() }));
+          saveLocalDataAndBroadcast(false); renderAllUI(false);
+        }
+        showToast(`✅ ${items.length}종 등록 완료`, 'success'); e.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function getTotalQuantity() { return appState.prizes.reduce((s, p) => s + (p.total_quantity || 0), 0); }
+    function getTotalRemaining() { return appState.prizes.reduce((s, p) => s + (p.remaining_quantity || 0), 0); }
+    function renderAllUI(animateBump = false) {
+      const total = getTotalQuantity(), remaining = getTotalRemaining(), drawn = Math.max(0, total - remaining);
+      document.getElementById('draw-remaining-count').textContent = remaining;
+      document.getElementById('draw-total-count').textContent = total;
+      document.getElementById('draw-stage-active').classList.toggle('hidden', total > 0 && remaining === 0);
+      document.getElementById('draw-stage-empty').classList.toggle('hidden', !(total > 0 && remaining === 0));
+      const big = document.getElementById('display-remaining-big');
+      if (animateBump && big.textContent !== String(remaining)) { big.classList.remove('animate-number-bump'); void big.offsetWidth; big.classList.add('animate-number-bump'); }
+      big.textContent = remaining;
+      document.getElementById('display-total-count').textContent = total;
+      document.getElementById('display-drawn-count').textContent = drawn;
+      document.getElementById('display-latest-text').innerHTML = appState.logs.length
+        ? `🎊 방금 <b>[${escapeHTML(appState.logs[0].station_name)}]</b>에서 <span class="text-orange-600">${escapeHTML(appState.logs[0].prize_name)}</span> 보물이 나왔어요!`
+        : '✨ 보물찾기 추첨이 준비되었습니다!';
+      document.getElementById('admin-total-count').textContent = total;
+      document.getElementById('admin-remaining-count').textContent = remaining;
+      document.getElementById('admin-drawn-count').textContent = drawn;
+      if (appState.isAdminAuthenticated) renderAdminLists();
+    }
+    function renderAdminLists() {
+      document.getElementById('admin-prize-types-count').textContent = `총 ${appState.prizes.length}종`;
+      document.getElementById('admin-prizes-tbody').innerHTML = appState.prizes.map(p =>
+        `<tr><td class="py-2.5 font-bold">${escapeHTML(p.name)}</td><td class="py-2.5 text-center">${p.remaining_quantity}/${p.total_quantity}</td><td class="py-2.5 text-right"><button onclick="handleDeletePrize('${p.id}','${escapeHTML(p.name).replace(/'/g,"\\'")}')" class="px-2 py-1 rounded bg-slate-100 text-xs font-bold">삭제</button></td></tr>`
+      ).join('');
+      document.getElementById('admin-logs-tbody').innerHTML = appState.logs.map(l =>
+        `<tr><td class="py-2.5 text-xs font-bold">${escapeHTML(l.station_name)}</td><td class="py-2.5 font-bold">${escapeHTML(l.prize_name)}</td><td class="py-2.5 text-right"><button onclick="handleCancelDraw('${l.id}','${escapeHTML(l.prize_name).replace(/'/g,"\\'")}')" class="px-2 py-1 rounded bg-rose-50 text-rose-600 text-xs font-bold">취소</button></td></tr>`
+      ).join('');
+    }
+    function switchTab(tab) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(b => b.className = 'nav-tab px-3.5 py-2.5 rounded-2xl font-bold text-sm sm:text-base text-slate-600');
+      document.getElementById(`tab-btn-${tab}`).className = 'nav-tab px-3.5 py-2.5 rounded-2xl font-extrabold text-sm sm:text-base bg-amber-500 text-white';
+    }
+    function setStationName(name) {
+      appState.stationName = name; localStorage.setItem(STORAGE_KEYS.STATION, name);
+      document.getElementById('station-btn-1').className = `station-btn px-3.5 py-1.5 rounded-xl text-sm font-extrabold ${name === '추첨대 1' ? 'bg-white text-amber-900 shadow-sm' : 'text-amber-700'}`;
+      document.getElementById('station-btn-2').className = `station-btn px-3.5 py-1.5 rounded-xl text-sm font-extrabold ${name === '추첨대 2' ? 'bg-white text-amber-900 shadow-sm' : 'text-amber-700'}`;
+    }
+    function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+    document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fullscreen-display', !!document.fullscreenElement));
+    function copySQLScript() { navigator.clipboard?.writeText(document.getElementById('supabase-sql-code').textContent); showToast('📋 SQL 복사 완료', 'success'); }
+    function escapeHTML(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `${type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800'} text-white px-4 py-3 rounded-2xl shadow-xl text-sm font-bold`;
+      el.textContent = msg; document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initDefaultSampleData(); loadLocalDataFromStorage();
+      document.getElementById('hint-admin-pw').textContent = appState.adminPassword;
+      document.getElementById('sound-icon').textContent = appState.soundEnabled ? '🔊' : '🔇';
+      setStationName(appState.stationName);
+      switchTab('draw'); renderAllUI(false);
+      const cfg = resolveSupabaseConfig();
+      document.getElementById('sb-url-input').value = cfg.url;
+      document.getElementById('sb-key-input').value = cfg.key;
+      if (cfg.url && cfg.key) await initSupabaseConnection(cfg.url, cfg.key, false);
+    });
+  </script>
+</body>
+</html>
